@@ -87,47 +87,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    // Check if this is a demo user first (instant, no network)
+    // Demo user — instant login, no backend needed
     const demoUser = DEMO_USERS[email];
     if (demoUser && password === "logan2024") {
-      // Try real backend with a short timeout
-      try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 2000);
-
-        const formData = new URLSearchParams();
-        formData.append("username", email);
-        formData.append("password", password);
-
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"}/auth/login`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: formData,
-            signal: controller.signal,
-          }
-        );
-        clearTimeout(timeout);
-
-        if (res.ok) {
-          const data = await res.json();
-          setTokens(data.access_token, data.refresh_token);
-          const userData = await api.get<User>("/auth/me");
-          setUser(userData);
-          return;
-        }
-      } catch {
-        // Backend not available — use demo mode
-      }
-
-      // Demo mode
       localStorage.setItem("demo_user", JSON.stringify(demoUser));
       setUser(demoUser);
+      window.location.href = "/dashboard";
       return;
     }
 
-    // Not a demo user — try real backend only
+    // Real backend login
     const formData = new URLSearchParams();
     formData.append("username", email);
     formData.append("password", password);
